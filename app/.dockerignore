@@ -1,0 +1,25 @@
+# Git
+.git
+.gitignore
+
+# Dependencies (Dependencies will be freshly installed inside container)
+node_modules
+npm-debug.log*
+
+# Environment secrets
+config.env
+.env
+.env.*
+
+# Documentation & Readme not needed inside container
+README.md
+DEVOPS_API_GUIDE.md
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+
+# Test
+tests

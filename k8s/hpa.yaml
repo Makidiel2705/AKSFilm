@@ -1,0 +1,63 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: my-app-hpa
+spec:
+  # Trỏ tới tài nguyên cần tự động co giãn (Deployment hoặc StatefulSet)
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: app-deployment 
+  minReplicas: 2  # Số Pod tối thiểu duy trì ngay cả khi không có tải
+  maxReplicas: 50 # Số Pod tối đa được phép mở rộng khi quá tải
+
+  # Điều kiện kích hoạt tăng/giảm Pod
+  metrics:
+    # Điều kiện 1: Dựa trên CPU
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70 # Tự động tăng Pod nếu mức CPU trung bình vượt quá 70% của requests 
+    # Điều kiện 2: Dựa trên RAM 
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80 # Tự động tăng Pod nếu mức RAM trung bình vượt quá 80% của requests
+
+    # CẤU HÌNH CHỐNG FLAPPING
+  behavior:
+    # 1. Chiều giảm Pod (Scale Down): Giảm từ từ để tránh mất tải đột ngột
+    scaleDown:
+      # Chờ tải hạ nhiệt liên tục trong 300 giây mới bắt đầu giảm Pod
+      stabilizationWindowSeconds: 300
+      policies:
+        # Cứ mỗi 60 giây, chỉ được phép giảm tối đa 10% tổng số Pod hiện tại
+        - type: Percent
+          value: 10
+          periodSeconds: 60
+        # Hoặc mỗi 60 giây chỉ giảm tối đa 2 Pod
+        - type: Pods
+          value: 2
+          periodSeconds: 60
+      # Chọn chính sách ít thay đổi nhất (Min) trong 2 điều kiện trên để giảm cực kỳ an toàn
+      selectPolicy: Min
+
+    # 2. Chiều TĂNG Pod (Scale Up): Phản ứng nhanh nhưng có kiểm soát để không vọt lố (overshoot)
+    scaleUp:
+      # Chờ 30 giây xem tải có thực sự tăng bền vững không (tránh spike giả trong vài giây)
+      stabilizationWindowSeconds: 30
+      policies:
+        # Mỗi 60 giây được phép tăng tối đa 50% số Pod hiện có
+        - type: Percent
+          value: 50
+          periodSeconds: 60
+        # Hoặc mỗi 60 giây tăng tối đa 4 Pod
+        - type: Pods
+          value: 4
+          periodSeconds: 60
+      # Chọn chính sách cho phép tăng nhiều hơn (Max) để ứng phó kịp thời với lưu lượng lớn
+      selectPolicy: Max

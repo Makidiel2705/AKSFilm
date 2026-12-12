@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-deployment
+  labels:
+    app: deployment
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: film
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1 # Số Pod tối đa có thể tạo thêm khi update
+      maxUnavailable: 0 # Đảm bảo không có Pod nào bị ngắt trước khi Pod mới sẵn sàng
+  template:
+    metadata:
+      labels:
+        app: film
+    spec:
+      containers:
+        - name: app-film-container
+          image: acrdevopsprod2026.azurecr.io/filmprodimage:latest
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secret
+          # 1. STARTUP PROBE: Chờ tối đa 30 * 2 = 60 giây để ứng dụng khởi động xong
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 3000
+              httpHeaders:
+                - name: X-Custom-Header
+                  value: HealthCheck
+            initialDelaySeconds: 5
+            periodSeconds: 2
+            timeoutSeconds: 2
+            successThreshold: 1
+            failureThreshold: 30
+
+          # 2. READINESS PROBE: Kiểm tra sẵn sàng nhận traffic (chỉ chạy sau khi startupProbe pass)
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+            successThreshold: 1
+            failureThreshold: 2
+
+          # 3. LIVENESS PROBE: Kiểm tra tiến trình có bị treo không (chỉ chạy sau khi startupProbe pass)
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"

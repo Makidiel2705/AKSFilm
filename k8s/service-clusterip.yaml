@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-service
+  labels:
+    app: film
+spec:
+  type: ClusterIP
+  selector:
+    app: film
+  ports:
+    - port: 3000
+      targetPort: 3000

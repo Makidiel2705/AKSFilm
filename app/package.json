@@ -1,0 +1,31 @@
+{
+  "name": "blog_node",
+  "version": "1.0.0",
+  "description": "",
+  "keywords": [
+    "learnNode",
+    "LearnExpressJS"
+  ],
+  "license": "ISC",
+  "author": "KienJS",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon --inspect server.js",
+    "test": "jest --runInBand --detectOpenHandles --forceExit"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.9.4",
+    "slugify": "^1.6.9"
+  },
+  "devDependencies": {
+    "morgan": "^1.11.0",
+    "nodemon": "^3.1.14",
+    "jest": "^30.5.2",
+    "mongodb-memory-server": "^11.3.0",
+    "supertest": "^7.3.1"
+  }
+}

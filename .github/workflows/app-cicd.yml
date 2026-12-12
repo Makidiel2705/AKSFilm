@@ -1,0 +1,141 @@
+name: CI/CD-Workflow
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "app/**"
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "app/**"
+  workflow_dispatch: #  Cho phép chạy workflow bằng nút "Run workflow" trong tab Actions 
+    inputs: # Danh sách các tham số đầu vào hiện dưới dạng ô nhập liệu trên giao diện khi bấm nút chạy thủ công
+      image_tag: # Tên biến (ID) của tham số đầu vào
+        description: "Image tag (Git SHA) to deploy" # mã phiên bản (tag) của Docker image muốn deploy
+        required: true
+        type: string
+env:
+  ACR_NAME: ${{ vars.ACR_NAME }}
+  ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+  IMAGE_NAME: "filmprodimage"
+  AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP }}
+  AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME }}
+
+permissions:
+  contents: read # Giới hạn quyền cụ thể cho job (chỉ có quyền đọc source code)
+  id-token: write # Allow GitHub Actions tự sinh mã xác thực OIDC tạm thời để đăng nhập vào Azure không cần lưu Password/Client Secret lâu
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false # Ko huỷ các lượt CI cũ dù đang chạy nếu có lượt CI mới nhất
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+    - name: Down code from repo to github VM
+      uses: actions/checkout@v4 
+    - name: Use Node.js 22
+      uses: actions/setup-node@v4 
+      with:
+        node-version: 22
+        cache-dependency-path: app/package-lock.json # Nơi lưu package-lock dự án
+        cache: 'npm' # Tự động lưu cache thư mục `~/.npm` giữa các lần chạy CI
+    - name: Run npm ci (install package-lock.json)
+      working-directory: app # run cmd in app
+      run: npm ci 
+    - name: Run test code
+      working-directory: app # run cmd in app
+      run: npm run test 
+      
+  build-scan-pushImageToACR:
+    needs: test
+    if: github.event_name != 'pull_request' # Chỉ build và push khi code push lên main, ko phải khi pull request (chỉ test)
+    name: Build, Scan and Push
+    runs-on: ubuntu-latest
+    steps:
+    - name: Down code from repo to github VM
+      uses: actions/checkout@v4 
+    - name: Set up Docker Buildx # Công cụ build image nhanh, hiệu quả
+      uses: docker/setup-buildx-action@v3
+    - name: Build image
+      uses: docker/build-push-action@v6 # Build image
+      with:
+        context: app # Chọn thư mục app để build
+        load: true # Nạp Image vừa build vào Docker daemon cục bộ trên máy Runner để bước sau Trivy có thể đọc và quét
+        push: false # Chỉ build ở trên máy ảo, không push image lên registry
+        target: production # build target production trong dockerfile
+        tags: ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} # Gán tên cho gồm địa chỉ kho lưu trữ, tên ứng dụng và mã phiên bản
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@0.36.0 
+      with:
+        image-ref: ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+        format: table # In danh sách lỗ hổng ngay trong Log của GitHub Actions
+        exit-code: "1" # Exit with exitcode 1 nếu phát hiện lỗ hổng
+        ignore-unfixed: true # Bỏ qua các lỗ hổng chưa có bản vá
+        severity: CRITICAL,HIGH # Tập trung chặn các lỗ hổng mức độ Nghiêm trọng và Cao
+    - name: Login azure through OIDC
+      uses: azure/login@v2
+      with:
+        client-id: ${{ secrets.AZURE_CLIENT_ID }} # Lấy từ secret của github
+        tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+        subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+    - name: login ACR and push image
+    # dựa vào tên image để lấy địa chỉ kho lưu trữ, tên ứng dụng
+      run: |
+        az acr login --name ${{ env.ACR_NAME }}
+        docker push ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+# Deploy to namespace "staging" in AKS Cluster first to check before
+# Deploy to namespace "production" in AKS Cluster to server user
+
+  deploy-staging:
+    name: Deploy to Staging env
+    needs: build-scan-pushImageToACR
+    environment: staging
+    runs-on: ubuntu-latest
+    steps:
+    - name: Down code from repo to github VM
+      uses: actions/checkout@v4 
+    - name: Login azure through OIDC
+      uses: azure/login@v2
+      with:
+      # Lấy từ secret của github
+        client-id: ${{ secrets.AZURE_CLIENT_ID }} # ID của ứng dụng (Application / Client ID) trên Microsoft Entra ID
+        tenant-id: ${{ secrets.AZURE_TENANT_ID }} # ID thư mục (Directory / Tenant ID) của tài khoản Azure
+        subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+    - name: Connect to AKS Cluster
+      uses: azure/aks-set-context@v4 # Tự động chạy lệnh `az aks get-credentials` ngầm để cấu hình `kubectl` trên Runner trỏ thẳng vào cụm AKS
+      with:
+        resource-group: ${{ env.AKS_RESOURCE_GROUP }}
+        cluster-name: ${{ env.AKS_CLUSTER_NAME }}
+    - name: Update deployment image # Ko cần sửa yaml, ra lệnh trực tiếp cho API Server của AKS cập nhật container `api-container` sang phiên bản tag mới
+      run: kubectl set image deployment/app-deployment api-container=${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} -n staging
+    - name: Verify deploy # đợi tối đa 180 giây cho tới khi Pod mới vượt qua các Probes
+      run: kubectl rollout status deployment/app-deployment --timeout=180s -n staging
+
+  deploy-production:
+    name: Deploy Production
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+    - name: Login azure through OIDC
+      uses: azure/login@v2
+      with:
+        client-id: ${{ secrets.AZURE_CLIENT_ID }} # Lấy từ secret của github
+        tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+        subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+    - name: Connect to AKS Cluster
+      uses: azure/aks-set-context@v4 # Tự động chạy lệnh `az aks get-credentials` ngầm để cấu hình `kubectl` trên Runner trỏ thẳng vào cụm AKS
+      with:
+        resource-group: ${{ env.AKS_RESOURCE_GROUP }}
+        cluster-name: ${{ env.AKS_CLUSTER_NAME }}
+    - name: Update deployment image # Ko cần sửa yaml, ra lệnh trực tiếp cho API Server của AKS cập nhật container `api-container` sang phiên bản tag mới
+      run: kubectl set image deployment/app-deployment api-container=${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} -n production
+    - name: Verify deploy # đợi tối đa 180 giây cho tới khi Pod mới vượt qua các Probes
+      run: kubectl rollout status deployment/app-deployment -n production --timeout=180s
+    - name: check if deploy not success
+      if: failure()
+      run: kubectl rollout undo deployment/app-deployment -n production
