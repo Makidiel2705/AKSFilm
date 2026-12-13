@@ -36,8 +36,10 @@ CMD ["npm","run","dev"]
 # Production stage (docker build --target production)
 FROM base AS production
 # Download dependencies as a separate step to take advantage of Docker's caching.
+# Xóa npm/npx sau khi cài xong vì production chạy trực tiếp bằng `node`, giúp loại bỏ lỗ hổng trong global npm.
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --omit=dev
+    npm ci --omit=dev && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 ENV NODE_ENV=production
 
