@@ -19,7 +19,7 @@ module "aks" {
   source = "../../modules/aks" # Đường dẫn tới thư mục aks
 
   # Truyền biến
-  acr_name                    = "acr${var.environment}film.azurecr.io"
+  acr_name                    = "acr${var.environment}film"
   resource_group_name         = azurerm_resource_group.main.name
   location                    = azurerm_resource_group.main.location
   cluster_name                = "aks-${var.environment}"
