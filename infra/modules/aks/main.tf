@@ -36,6 +36,8 @@ resource "azurerm_kubernetes_cluster" "main" {
     network_plugin      = "azure"
     network_plugin_mode = "overlay"
     load_balancer_sku   = "standard"
+    service_cidr        = "10.2.0.0/16"
+    dns_service_ip      = "10.2.0.10"
   }
 }
 
