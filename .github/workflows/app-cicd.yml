@@ -111,8 +111,8 @@ jobs:
       with:
         resource-group: ${{ env.AKS_RESOURCE_GROUP }}
         cluster-name: ${{ env.AKS_CLUSTER_NAME }}
-    - name: Update deployment image # Ko cần sửa yaml, ra lệnh trực tiếp cho API Server của AKS cập nhật container `api-container` sang phiên bản tag mới
-      run: kubectl set image deployment/app-deployment api-container=${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} -n staging
+    - name: Update deployment image # Ko cần sửa yaml, ra lệnh trực tiếp cho API Server của AKS cập nhật container `app-film-container` sang phiên bản tag mới
+      run: kubectl set image deployment/app-deployment app-film-container=${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} -n staging
     - name: Verify deploy # đợi tối đa 180 giây cho tới khi Pod mới vượt qua các Probes
       run: kubectl rollout status deployment/app-deployment --timeout=180s -n staging
 
@@ -133,8 +133,8 @@ jobs:
       with:
         resource-group: ${{ env.AKS_RESOURCE_GROUP }}
         cluster-name: ${{ env.AKS_CLUSTER_NAME }}
-    - name: Update deployment image # Ko cần sửa yaml, ra lệnh trực tiếp cho API Server của AKS cập nhật container `api-container` sang phiên bản tag mới
-      run: kubectl set image deployment/app-deployment api-container=${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} -n production
+    - name: Update deployment image # Ko cần sửa yaml, ra lệnh trực tiếp cho API Server của AKS cập nhật container `app-film-container` sang phiên bản tag mới
+      run: kubectl set image deployment/app-deployment app-film-container=${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} -n production
     - name: Verify deploy # đợi tối đa 180 giây cho tới khi Pod mới vượt qua các Probes
       run: kubectl rollout status deployment/app-deployment -n production --timeout=180s
     - name: check if deploy not success
