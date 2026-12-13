@@ -1,6 +1,6 @@
 # 1. Tạo Resource Group chung cho môi trường Dev
 resource "azurerm_resource_group" "main" {
-  name     = "rg-devops-${var.environment}"
+  name     = "aksdevops-${var.environment}"
   location = var.location
 }
 

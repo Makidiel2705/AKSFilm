@@ -1,11 +1,8 @@
-name: Infra-CICD
-
-env:
-  tf_actions_working_dir: infra/environments/prod
+name: Infra-Deployment
 
 defaults:
   run:
-    working-directory: ${{ env.tf_actions_working_dir }}
+    working-directory: infra/environments/prod
 
 on:
   push:
@@ -16,6 +13,7 @@ on:
     branches: [ "main" ]
     paths:
       - "infra/**"
+  workflow_dispatch: #  Cho phép chạy workflow bằng nút "Run workflow" trong tab Actions 
 
 permissions:
   pull-requests: write
