@@ -68,7 +68,7 @@ jobs:
         target: production # build target production trong dockerfile
         tags: ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }} # Gán tên cho gồm địa chỉ kho lưu trữ, tên ứng dụng và mã phiên bản
     - name: Run Trivy vulnerability scanner
-      uses: aquasecurity/trivy-action@0.36.0 
+      uses: aquasecurity/trivy-action@v0.36.0 
       with:
         image-ref: ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
         format: table # In danh sách lỗ hổng ngay trong Log của GitHub Actions

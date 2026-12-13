@@ -9,3 +9,13 @@ output "aks_cluster_name" {
 output "acr_login_server" {
   value = module.aks.acr_login_server
 }
+
+# Tên ngắn của ACR 
+output "acr_name" {
+  value = trimsuffix(module.aks.acr_login_server, ".azurecr.io")
+}
+
+# Tên Resource Group chứa AKS 
+output "aks_resource_group" {
+  value = azurerm_resource_group.main.name
+}
