@@ -1,0 +1,2 @@
+# mongodb@6.20.0 đi kèm mongoose@8.x (mongoose@9.x hiện chưa tương thích với jest + mongodb-memory-server khi chạy test)
+CVE-2026-126837

@@ -74,6 +74,7 @@ jobs:
         format: table # In danh sách lỗ hổng ngay trong Log của GitHub Actions
         exit-code: "1" # Exit with exitcode 1 nếu phát hiện lỗ hổng
         ignore-unfixed: true # Bỏ qua các lỗ hổng chưa có bản vá
+        trivyignores: .trivyignore # Bỏ qua các CVE đã được đánh giá và ghi nhận
         severity: CRITICAL,HIGH # Tập trung chặn các lỗ hổng mức độ Nghiêm trọng và Cao
     - name: Login azure through OIDC
       uses: azure/login@v2
