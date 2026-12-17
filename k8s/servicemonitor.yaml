@@ -1,0 +1,19 @@
+apiVersion: https://coreos.com
+kind: ServiceMonitor
+metadata:
+  name: order-api-monitor
+  namespace: monitoring          
+  labels:
+    release: prometheus          
+spec:
+  selector:
+    matchLabels:
+      app: film           
+  namespaceSelector:
+    matchNames:
+      - staging                  
+      - production
+  endpoints:
+    - port: 3000                
+      path: /metrics
+      interval: 15s

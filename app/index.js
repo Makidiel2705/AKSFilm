@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const { errorController } = require(`${__dirname}/controller/errorController.js`);
 const { appError } = require(`${__dirname}/utils/appError.js`);
+const { metricsMiddleware } = require(`${__dirname}/utils/metrics.js`);
 
 const app = express(); // tạo ra 1 instance (thực thể) của express
 
@@ -16,6 +17,7 @@ const embeddedMovieRouter = require('./routes/embeddedMovieRoute');
 const commentRouter = require('./routes/commentRoute');
 const theaterRouter = require('./routes/theaterRoute');
 const healthRouter = require('./routes/healthRoute');
+const metricsRouter = require('./routes/metricsRoute');
 
 if (process.env.NODE_ENV === 'development') {
     const morgan = require('morgan');
@@ -38,10 +40,16 @@ app.use((req, res, next) => {
     next();
 })
 
+// MIDDLEWARE: Thu thập Prometheus metrics (Rate, Duration, In-Flight) với chuẩn hóa route chặn High Cardinality
+app.use(metricsMiddleware);
+
 // =========================================================================
 // KHU VỰC MOUNT ROUTES (Định tuyến API)
 // Phục vụ DevOps làm mẫu mock backend, API load test, CI/CD và Containerize
 // =========================================================================
+
+// 0. Prometheus metrics endpoint: cho phép Prometheus Server scrape chỉ số ứng dụng
+app.use('/metrics', metricsRouter);
 
 // 1. Healthcheck endpoints: cực kỳ quan trọng trong DevOps (Docker HEALTHCHECK / K8s Probe)
 app.use('/health', healthRouter);

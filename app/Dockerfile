@@ -14,7 +14,7 @@ FROM node:${NODE_VERSION}-alpine${LINUX_VERSION} AS base
 # Use production node environment by default.
 ENV NODE_ENV=production
 
-# đưa source code vào 1 folder riêng
+# đưa source code vào 1 folder riêng (owner root)
 WORKDIR /usr/src/app
 
 COPY package*.json .

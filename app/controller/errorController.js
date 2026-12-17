@@ -1,3 +1,5 @@
+const { recordErrorMetric } = require('../utils/metrics');
+
 const devError = (error, res) => {
     res.status(error.statusCode).json({
         status: error.status,
@@ -18,6 +20,10 @@ const productError = (error, res) => {
 exports.errorController = async (error, req, res, next) => {
     error.statusCode = error.statusCode || 500; // If statusCode not have status property, assign 500 
     error.status = error.status || 'error'; // If error not have status property, assign 'error'
+
+    // Ghi nhận lỗi vào Prometheus metric với mã lỗi cố định (Enum), chặn High Cardinality
+    recordErrorMetric(error, req);
+
     if (process.env.NODE_ENV === 'development') {
         devError(error, res);
         console.log('development err');
