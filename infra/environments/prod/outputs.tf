@@ -19,3 +19,7 @@ output "acr_name" {
 output "aks_resource_group" {
   value = azurerm_resource_group.main.name
 }
+
+output "keyvault_csi_client_id" {
+  value = module.aks.keyvault_csi_client_id
+}

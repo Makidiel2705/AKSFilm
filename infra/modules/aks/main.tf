@@ -18,6 +18,10 @@ resource "azurerm_kubernetes_cluster" "main" {
     mode = "Manual" # Người dùng tự quản lý node pool
   }
 
+  key_vault_secrets_provider {
+    secret_rotation_enabled = true # Auto sync secret when change on vault
+  }
+
   default_node_pool {
     name                         = "systempool"
     node_count                   = var.node_count_system
@@ -59,5 +63,5 @@ resource "azurerm_kubernetes_cluster_node_pool" "apps_node" {
 resource "azurerm_role_assignment" "aks_acr_pull" {
   scope                = azurerm_container_registry.main.id                            # ID của phạm vi resource duoc cap quyen (ACR)
   role_definition_name = "AcrPull"                                                     # Ten quyen builtin tren azure
-  principal_id         = azurerm_kubernetes_cluster.main.kubelet_identity[0].object_id # Object ID của đối tượng được nhận quyền
+  principal_id         = azurerm_kubernetes_cluster.main.kubelet_identity[0].object_id # Object ID của đối tượng được nhận quyền (AKS cluster)
 }

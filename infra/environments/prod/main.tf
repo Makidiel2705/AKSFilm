@@ -29,3 +29,14 @@ module "aks" {
   min_count_usernode          = 1
   max_count_usernode          = 2
 }
+
+#4 Gọi module Key Vault
+module "keyvault" {
+  source = "../../modules/keyvaults" # Đường dẫn tới thư mục keyvaults
+
+  # Truyền biến
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  vault_name          = "appvaulthub"
+  principal_id        = module.aks.keyvault_csi_object_id
+}
