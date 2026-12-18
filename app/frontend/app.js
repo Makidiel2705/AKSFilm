@@ -238,7 +238,7 @@ async function loadMovies() {
             grid.innerHTML = `
                 <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--text-muted);">
                     <i class="fa-solid fa-film" style="font-size: 48px; margin-bottom: 16px; opacity: 0.4;"></i>
-                    <h3 style="color: var(--text-secondary); margin-bottom: 8px;">Không tìm thấy bộ phim nào</h3>
+                    <h3 style="color: var(--text-secondary); margin-bottom: 8px;">Không tìm thấy bộ phim nà</h3>
                     <p>Hãy thử tìm kiếm với từ khóa khác hoặc bỏ chọn bộ lọc thể loại.</p>
                 </div>
             `;
