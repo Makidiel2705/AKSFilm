@@ -1,0 +1,22 @@
+# add PVC for prometheus
+prometheus:
+  prometheusSpec:
+    retention: 10d # Thời gian lưu dữ liệu metrics 
+    retentionSize: 3GB # dung lượng metric tối đa
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: managed-csi 
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 4Gi
+
+# Grafana
+grafana:
+  sidecar:
+    dashboards:
+      enabled: true                 # auto load dashboard
+      label: grafana_dashboard      # label của configmap dashboard
+      labelValue: "1"               # Giá trị label
+      searchNamespace: ALL          # Quét mọi namespace 

@@ -6,12 +6,11 @@ dotenv.config({path: './config.env'});
 const app = require('./index');
 
 // Get database
-const DB = process.env.DATABASE.replace('<MONGODB_PASSWORD>', process.env.MONGODB_PASSWORD)
-console.log(DB);
+const DB = process.env.DATABASE.replace('<MONGODB_PASSWORD>', process.env.MONGODB_PASSWORD);
 
 mongoose
-    .connect(DB) // Connect to database
-    .then(() => console.log("Success connect to database"))
+    .connect(DB, { dbName: process.env.DB_NAME || 'sample_mflix' }) // Connect to database (mặc định sample_mflix nếu URI chưa ghi tên DB)
+    .then(() => console.log("Success connect to database"));
 
 
 /*
