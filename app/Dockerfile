@@ -43,8 +43,8 @@ RUN --mount=type=cache,target=/root/.npm \
 
 ENV NODE_ENV=production
 
-# install tini for PID 1 manager
-RUN ["apk","add","--no-cache","tini"]
+# upgrade OS packages (vá CVE Alpine như busybox) và install tini for PID 1 manager
+RUN apk upgrade --no-cache && apk add --no-cache tini
 
 # Copy the rest of the source files into the image.
 COPY --chown=node:node . .
