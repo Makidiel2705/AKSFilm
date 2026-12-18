@@ -29,7 +29,11 @@ spec:
                 name: app-config
             - secretRef:
                 name: app-secret
-          # 1. STARTUP PROBE: Chờ tối đa 30 * 2 = 60 giây để ứng dụng khởi động xong
+          volumeMounts:
+            - name: secrets-store-inline
+              mountPath: "/mnt/secrets-store"
+              readOnly: true
+          # Chờ tối đa 30 * 2 = 60 giây để ứng dụng khởi động xong
           startupProbe:
             httpGet:
               path: /health
@@ -71,3 +75,10 @@ spec:
             limits:
               cpu: "500m"
               memory: "256Mi"
+      volumes:
+        - name: secrets-store-inline
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: "aksfilm-keyvault-secrets"
